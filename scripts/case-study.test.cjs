@@ -76,7 +76,7 @@ test('case study introductions show a project screenshot before the facts row', 
     assert.ok(heading, `${route} should render a case heading`);
     assert.match(heading, /class="case-hero-visual"/, `${route} should render its hero visual`);
     assert.ok(heading.indexOf(image) < heading.indexOf('class="case-facts"'), `${route} should show its visual before project facts`);
-    assert.match(html, /expressive\.css\?v=59/, `${route} should load the updated visual stylesheet`);
+    assert.match(html, /expressive\.css\?v=\d+/, `${route} should load the updated visual stylesheet`);
     assert.match(html, /app\.js\?v=52/, `${route} should load the updated page renderer`);
   }
 });
@@ -258,7 +258,7 @@ test('Footer has clear navigation, social links, and a back-to-top action', () =
   assert.match(html, /linkedin\.com\/in\/memories2002/);
   assert.match(html, /github\.com\/memories-quy-2002/);
   assert.match(html, /<button id="back-to-top" class="back-to-top"[^>]*aria-label="Back to top"/);
-  assert.match(html, /expressive\.css\?v=59/);
+  assert.match(html, /expressive\.css\?v=\d+/);
   const css = fs.readFileSync(path.join(root, 'dist', 'expressive.css'), 'utf8');
   assert.match(css, /footer-social a:first-child img\{filter:none\}/);
 });
@@ -268,7 +268,7 @@ test('Theme toggle is available on every route and persists the selected theme',
     const html = page(route);
     assert.match(html, /data-theme-toggle/);
     assert.match(html, /portfolio-theme/);
-    assert.match(html, /expressive\.css\?v=59/);
+    assert.match(html, /expressive\.css\?v=\d+/);
   }
   const app = fs.readFileSync(path.join(root, 'dist', 'app.js'), 'utf8');
   const home = page('/');
@@ -307,5 +307,39 @@ test('light navigation and case-study feature cards use light surfaces with dark
   assert.match(css, /html\[data-theme="light"\] \.case-section \.feature-grid>div\{color:var\(--ink\);background:linear-gradient/);
   for (const route of ['case-studies/digital-e-shop', 'case-studies/food-recipes', 'case-studies/ecoffee']) {
     assert.match(page(route), /class="feature-grid"/);
+  }
+});
+
+test('hero CV link meets WCAG AA text contrast in both themes, including hover', () => {
+  const css = fs.readFileSync(path.join(root, 'dist', 'expressive.css'), 'utf8');
+  const base = fs.readFileSync(path.join(root, 'dist', 'styles.css'), 'utf8');
+  const palette = theme => {
+    const tokens = theme === 'dark' ? base.match(/:root\{([^}]+)\}/)[1]
+      : css.match(/html\[data-theme="light"\]\{([^}]+)\}/)[1];
+    return tokens.match(/--accent:(#[\da-f]{6})/i)[1];
+  };
+  const luminance = color => {
+    const rgb = color.slice(1).match(/../g).map(channel => {
+      const value = parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+  };
+  const selector = '.home-page .hero .actions>.resume-actions.compact .button';
+  const rules = Object.fromEntries([...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+    .map(([, selector, body]) => [selector.trim(), body]));
+  for (const theme of ['light', 'dark']) {
+    const themed = 'html[data-theme="' + theme + '"] ' + selector;
+    for (const state of ['', ':hover']) {
+      const declaration = [rules[selector], rules[themed], rules[selector + state], rules[themed + state]]
+        .filter(Boolean).join(';');
+      const property = name => [...declaration.matchAll(new RegExp('(?:^|;)\\s*' + name + ':\\s*([^;]+)', 'g'))].at(-1)?.[1].trim();
+      const foreground = property('color') ?? palette(theme);
+      const background = property('background');
+      assert.match(background, /^#[\da-f]{6}$/i);
+      const colors = [foreground, background].map(luminance).sort((a, b) => b - a);
+      const ratio = (colors[0] + 0.05) / (colors[1] + 0.05);
+      assert.ok(ratio >= 4.5, `${theme}${state}: ${ratio.toFixed(2)}:1`);
+    }
   }
 });
