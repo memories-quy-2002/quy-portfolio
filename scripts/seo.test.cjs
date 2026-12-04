@@ -116,3 +116,10 @@ test('Vercel hardening protects navigation without blocking production assets', 
     assert.ok(headers['Content-Security-Policy'].split(';').map(v => v.trim()).includes(directive));
   }
 });
+
+test('all generated portfolio pages reference only existing local assets', () => {
+  for (const route of routes.flatMap(value => [value, '/vi' + value])) {
+    const assets = new Set([...page(route).matchAll(/\/assets\/[a-z0-9_./-]+\.(?:svg|png|webp|jpg|jpeg|gif|pdf|mp4|woff2?)\b/gi)].map(match => match[0]));
+    for (const asset of assets) assert.ok(fs.existsSync(path.join(root, 'dist', asset.slice(1))), route + ' references missing ' + asset);
+  }
+});
