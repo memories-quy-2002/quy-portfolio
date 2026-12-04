@@ -94,3 +94,25 @@ test('404 is noindex without a canonical link; no forced legacy-domain redirect 
   const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
   assert.ok(!(vercel.redirects || []).some(rule => JSON.stringify(rule).includes('nguyenquyportfolio.vercel.app')));
 });
+
+test('locale links and localized skip labels work without JavaScript', () => {
+  for (const route of routes) {
+    for (const localized of [route, '/vi' + route]) {
+      const html = page(localized);
+      assert.ok(html.includes('<a data-lang="en" href="' + route + '"'));
+      assert.ok(html.includes('<a data-lang="vi" href="/vi' + route + '"'));
+      assert.match(html, localized.startsWith('/vi/') ? /href="#main">Bỏ qua đến nội dung chính<\/a>/ : /href="#main">Skip to main content<\/a>/);
+    }
+  }
+});
+
+test('Vercel hardening protects navigation without blocking production assets', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
+  const headers = Object.fromEntries(config.headers.find(rule => rule.source === '/(.*)').headers.map(({key, value}) => [key, value]));
+  assert.equal(headers['X-Content-Type-Options'], 'nosniff');
+  assert.equal(headers['Referrer-Policy'], 'strict-origin-when-cross-origin');
+  assert.equal(headers['X-Frame-Options'], 'DENY');
+  for (const directive of ["base-uri 'none'", "frame-ancestors 'none'", "object-src 'none'", "form-action 'none'"]) {
+    assert.ok(headers['Content-Security-Policy'].split(';').map(v => v.trim()).includes(directive));
+  }
+});

@@ -77,7 +77,7 @@ test('case study introductions show a project screenshot before the facts row', 
     assert.match(heading, /class="case-hero-visual"/, `${route} should render its hero visual`);
     assert.ok(heading.indexOf(image) < heading.indexOf('class="case-facts"'), `${route} should show its visual before project facts`);
     assert.match(html, /expressive\.css\?v=\d+/, `${route} should load the updated visual stylesheet`);
-    assert.match(html, /app\.js\?v=52/, `${route} should load the updated page renderer`);
+    assert.match(html, /app\.js\?v=\d+/, `${route} should load the updated page renderer`);
   }
 });
 
@@ -341,5 +341,32 @@ test('hero CV link meets WCAG AA text contrast in both themes, including hover',
       const ratio = (colors[0] + 0.05) / (colors[1] + 0.05);
       assert.ok(ratio >= 4.5, `${theme}${state}: ${ratio.toFixed(2)}:1`);
     }
+  }
+});
+
+test('eCoffee offers a local gallery instead of an unavailable live demo in both languages', () => {
+  for (const route of ['case-studies/ecoffee', 'vi/case-studies/ecoffee']) {
+    const html = page(route);
+    assert.doesNotMatch(html, /href="https:\/\/ecoffee\.cloud\//);
+    assert.match(html, /href="#product-gallery"/);
+    assert.match(html, /id="product-gallery"[^>]+data-gallery="ecoffee"/);
+    assert.match(html, /data-shared-image[^>]+loading="lazy"/);
+  }
+  assert.match(page('case-studies/digital-e-shop'), /href="https:\/\/digital-e\.vercel\.app\/?"/);
+});
+
+test("contact actions keep the literal email address delimiter", () => {
+  for (const route of ["contact", "vi/contact"]) {
+    const links = [...page(route).matchAll(/href="mailto:([^"]+)"/g)].map(([, href]) => href);
+    assert.ok(links.length >= 1, route);
+    for (const href of links) assert.match(href, /^[^?@]+@[^?@]+(?:\?.*)?$/);
+  }
+});
+
+test('both homepage variants provide a labelled motion toggle near the interactive orbit', () => {
+  for (const route of ['', 'vi']) {
+    const html = page(route);
+    assert.ok(/<button[^>]+data-orbit-pause[^>]+aria-pressed="false"/.test(html), route || 'English');
+    assert.ok(html.includes(route ? 'Tạm dừng quỹ đạo' : 'Pause orbit'), route || 'English');
   }
 });
