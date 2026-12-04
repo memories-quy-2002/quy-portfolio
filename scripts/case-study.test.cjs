@@ -288,15 +288,17 @@ test('Theme toggle is available on every route and persists the selected theme',
   assert.doesNotMatch(css, /engineering-note|note-summary/);
 });
 
-test('home hero renders the interactive orbital systems visualization', () => {
-  const home = page('/');
-  const app = fs.readFileSync(path.join(root, 'dist', 'app.js'), 'utf8');
-  assert.match(home, /data-system-visual/);
-  assert.match(home, /class="system-core"/);
-  assert.match(home, /\/assets\/hero\/orbit\/core\.webp/);
-  assert.match(app, /data-system-node/);
-  for (const asset of ['core', 'cloud', 'code', 'database', 'events', 'gear', 'server']) {
-    assert.ok(fs.existsSync(path.join(root, 'dist', 'assets', 'hero', 'orbit', asset + '.webp')), asset);
+test('localized home heroes render all five Atlas groups with native fallback links', () => {
+  for (const locale of ['', 'vi']) {
+    const home = page(locale || '/');
+    const prefix = locale ? '/vi' : '';
+    assert.match(home, /class="hero-atlas" aria-labelledby="hero-atlas-title"/);
+    assert.match(home, /href="#tech-atlas"/);
+    assert.doesNotMatch(home, /data-system-visual|data-orbit-pause/);
+    for (const id of ['languages', 'frontend', 'backend', 'data', 'delivery']) {
+      assert.ok(home.includes(`data-atlas-node="${id}" href="${prefix}/tech-stack/#${id}"`), id);
+      assert.ok(home.includes(`data-atlas-group="${id}"`), id);
+    }
   }
 });
 
@@ -363,10 +365,17 @@ test("contact actions keep the literal email address delimiter", () => {
   }
 });
 
-test('both homepage variants provide a labelled motion toggle near the interactive orbit', () => {
-  for (const route of ['', 'vi']) {
-    const html = page(route);
-    assert.ok(/<button[^>]+data-orbit-pause[^>]+aria-pressed="false"/.test(html), route || 'English');
-    assert.ok(html.includes(route ? 'Tạm dừng quỹ đạo' : 'Pause orbit'), route || 'English');
+test('static Atlas preserves localized case-study navigation without JavaScript', () => {
+  for (const locale of ['', 'vi']) {
+    const home = page(locale || '/');
+    const prefix = locale ? '/vi' : '';
+    assert.ok(home.includes(locale ? 'Lọc theo dự án' : 'View by project'));
+    assert.ok(home.includes(locale ? 'Tìm công nghệ' : 'Find a technology'));
+    assert.match(home, /data-atlas-detail aria-live="polite" aria-atomic="true"><strong>NestJS/);
+    for (const project of ['digital-e-shop', 'food-recipes', 'ecoffee']) {
+      assert.ok(home.includes(`href="${prefix}/case-studies/${project}/"`), project);
+    }
+    assert.match(home, /href="\/atlas\.css\?v=1"/);
+    assert.match(home, /src="\/atlas\.js\?v=1" defer/);
   }
 });
