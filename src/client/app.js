@@ -118,7 +118,7 @@ function architectureIntegration(item){const mark=item.brand?logo(item.brand,'in
 function architecture(project,compact=false){
  const flow=projectFlows[project.id];if(!flow)return '';
  const nodes=flow.nodes.map((node,index)=>`${architectureNode(node,index)}${index<flow.edges.length?architectureConnector(flow.edges[index]):''}`).join('');
- const source=flow.source?`<a class="architecture-source" href="${flow.source}" target="_blank" rel="noopener noreferrer">${pick(['Source repository ↗','Kho mã nguồn ↗'])}</a>`:'';
+ const source=flow.source?`<a class="architecture-source" href="${flow.source}" target="_blank" rel="noopener noreferrer">${pick(flow.sourceLabel||['Source documentation ↗','Tài liệu nguồn ↗'])}</a>`:'';
  const integrations=flow.integrations?.length?`<section class="architecture-support"><h3>${pick(flow.supportLabel)}</h3><div class="architecture-integrations">${flow.integrations.map(architectureIntegration).join('')}</div></section>`:'';
  const events=flow.events?`<section class="architecture-event-model"><div class="event-model-heading"><div><span class="integration-kind">${pick(flow.events.label)}</span><h3>${pick(flow.events.title)}</h3></div><span class="event-model-status">${pick(flow.events.status)}</span></div><div class="event-model-track">${flow.events.steps.map((step,index)=>`${index?`<div class="event-model-connector"><span>${escapeText(pick(flow.events.edges[index-1]))}</span><i aria-hidden="true">→</i></div>`:''}<article class="event-model-step">${step.brand?logo(step.brand,'event-model-brand'):icon(step.icon||'database','event-model-brand integration-generic')}<h4>${escapeText(pick(step.title))}</h4></article>`).join('')}</div><p class="event-model-footnote">${pick(flow.events.footnote)}</p></section>`:'';
  const serviceFacts=flow.facts?`<div class="architecture-facts">${flow.facts.map(fact=>`<span>${fact.icon?icon(fact.icon):''}<span>${pick(fact.text)}</span></span>`).join('')}</div>`:'';
@@ -127,6 +127,7 @@ function architecture(project,compact=false){
 const projectFlows={
  'digital-e-shop':{
   source:'https://github.com/memories-quy-2002/digital-e-shop/blob/main/docs/ARCHITECTURE.md',
+  sourceLabel:['Architecture document ↗','Tài liệu kiến trúc ↗'],
   kicker:['Source-backed architecture','Kiến trúc đối chiếu mã nguồn'],status:['Implemented structure','Cấu trúc theo mã nguồn'],
   description:['A separate React client calls a modular NestJS API; MySQL remains the primary runtime store.','Giao diện React độc lập gọi API NestJS dạng mô-đun; MySQL là nơi lưu trữ chính khi ứng dụng chạy.'],
   aria:['Digital E system flow','Sơ đồ luồng hệ thống Digital E'],
@@ -144,6 +145,7 @@ const projectFlows={
  },
  'food-recipes':{
   source:'https://github.com/memories-quy-2002/Food-recipes/blob/master/README.md',
+  sourceLabel:['Project README ↗','README dự án ↗'],
   kicker:['Source-backed architecture','Kiến trúc đối chiếu source'],status:['Implemented structure','Cấu trúc theo mã nguồn'],
   description:['The React app uses the versioned NestJS REST API for recipes, planning, pantry and household workflows.','Ứng dụng React dùng NestJS REST API có version cho công thức, kế hoạch bữa ăn, kho bếp và hộ gia đình.'],
   aria:['Food Recipes system flow','Sơ đồ luồng hệ thống Food Recipes'],
@@ -265,7 +267,8 @@ function caseEvidencePanel(project) {
 function caseValidationPanel(project) {
  const evidence=caseEvidence[project.id];if(!evidence?.verification)return '';
  const source=projectFlows[project.id]?.source;
- const sourceLink=source?`<div class="actions">${button(source,t('source'),false,external)}</div>`:'';
+ const sourceLabel=projectFlows[project.id]?.sourceLabel||['Source documentation','Tài liệu nguồn'];
+ const sourceLink=source?`<div class="actions">${button(source,pick(sourceLabel),false,external)}</div>`:'';
  const evidenceLinks=({
   'digital-e-shop':[
    {url:'https://github.com/memories-quy-2002/digital-e-shop/blob/main/docs/DEMO.md',label:['Guided demo','Hướng dẫn demo']},

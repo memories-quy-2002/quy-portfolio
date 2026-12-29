@@ -10,6 +10,22 @@ const built = spawnSync(process.execPath, ['scripts/build-pages.cjs'], { cwd: ro
 if (built.status !== 0) throw new Error(built.stderr || built.stdout);
 const page = route => fs.readFileSync(path.join(root, 'dist', route, 'index.html'), 'utf8');
 
+test('architecture source-link labels match the document they open in both locales', () => {
+  const digitalEn = page('case-studies/digital-e-shop');
+  const digitalVi = page('vi/case-studies/digital-e-shop');
+  const foodEn = page('case-studies/food-recipes');
+  const foodVi = page('vi/case-studies/food-recipes');
+
+  assert.match(digitalEn, /digital-e-shop\/blob\/main\/docs\/ARCHITECTURE\.md[^"]*"[^>]*>Architecture document ↗/);
+  assert.match(digitalEn, /Architecture document ↗/);
+  assert.match(digitalVi, /Tài liệu kiến trúc ↗/);
+  assert.match(foodEn, /Food-recipes\/blob\/master\/README\.md[^"]*"[^>]*>Project README ↗/);
+  assert.match(foodVi, /README dự án ↗/);
+  for (const html of [digitalEn, digitalVi, foodEn, foodVi]) {
+    assert.doesNotMatch(html, /Source repository ↗|Kho mã nguồn ↗/);
+  }
+});
+
 test('Digital-E and Food Recipes case studies link to repository evidence and state project context', () => {
   const digital = page('case-studies/digital-e-shop');
   const food = page('case-studies/food-recipes');
