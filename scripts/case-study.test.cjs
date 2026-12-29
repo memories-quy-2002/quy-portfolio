@@ -19,6 +19,31 @@ test('case studies open with role, scope, problem and outcome evidence', () => {
   }
 });
 
+
+test('eCoffee contribution labels and verification evidence stay localized', () => {
+  const en = page('case-studies/ecoffee');
+  const vi = page('vi/case-studies/ecoffee');
+  assert.match(en, /Modules I contributed to/);
+  assert.match(en, /API &amp; data modeling/);
+  assert.match(en, /Service communication/);
+  assert.match(en, /this page distinguishes individual contribution from the full system/);
+  assert.doesNotMatch(en, /Module phụ trách|API &amp; mô hình dữ liệu|Giao tiếp giữa dịch vụ|CV mô tả đây là dự án mô phỏng/);
+  assert.match(vi, /Module phụ trách/);
+  assert.match(vi, /API &amp; mô hình dữ liệu/);
+  assert.match(vi, /Giao tiếp giữa dịch vụ/);
+  assert.match(vi, /CV mô tả đây là dự án mô phỏng/);
+  assert.doesNotMatch(vi, /Modules I contributed to|API &amp; data modeling|Service communication|The CV describes this as a training mock project/);
+});
+
+test('home current-work copy has no stale update date and keeps the team scope concise', () => {
+  for (const route of ['', 'vi']) {
+    const html = page(route || '/');
+    assert.doesNotMatch(html, /Updated October 2026|Cập nhật tháng 10\/2026/);
+    assert.match(html, /four of 13 functional modules|bốn trong 13 module chức năng/);
+    assert.doesNotMatch(html, /PostgreSQL\/Prisma modeling, gRPC, and Kafka/);
+  }
+});
+
 test('Food Recipes case study scopes its production pantry evidence to the checked query', () => {
   const html = page('case-studies/food-recipes');
   assert.match(html, /searched for “oats” and returned 3 matching recipes/i);
