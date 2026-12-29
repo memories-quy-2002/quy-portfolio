@@ -118,7 +118,7 @@ function architectureIntegration(item){const mark=item.brand?logo(item.brand,'in
 function architecture(project,compact=false){
  const flow=projectFlows[project.id];if(!flow)return '';
  const nodes=flow.nodes.map((node,index)=>`${architectureNode(node,index)}${index<flow.edges.length?architectureConnector(flow.edges[index]):''}`).join('');
- const source=flow.source?`<a class="architecture-source" href="${flow.source}" target="_blank" rel="noopener noreferrer">${pick(['Source repository ↗','Kho mã nguồn ↗'])}</a>`:'';
+ const source=flow.source?`<a class="architecture-source" href="${flow.source}" target="_blank" rel="noopener noreferrer">${pick(flow.sourceLabel||['Source documentation ↗','Tài liệu nguồn ↗'])}</a>`:'';
  const integrations=flow.integrations?.length?`<section class="architecture-support"><h3>${pick(flow.supportLabel)}</h3><div class="architecture-integrations">${flow.integrations.map(architectureIntegration).join('')}</div></section>`:'';
  const events=flow.events?`<section class="architecture-event-model"><div class="event-model-heading"><div><span class="integration-kind">${pick(flow.events.label)}</span><h3>${pick(flow.events.title)}</h3></div><span class="event-model-status">${pick(flow.events.status)}</span></div><div class="event-model-track">${flow.events.steps.map((step,index)=>`${index?`<div class="event-model-connector"><span>${escapeText(pick(flow.events.edges[index-1]))}</span><i aria-hidden="true">→</i></div>`:''}<article class="event-model-step">${step.brand?logo(step.brand,'event-model-brand'):icon(step.icon||'database','event-model-brand integration-generic')}<h4>${escapeText(pick(step.title))}</h4></article>`).join('')}</div><p class="event-model-footnote">${pick(flow.events.footnote)}</p></section>`:'';
  const serviceFacts=flow.facts?`<div class="architecture-facts">${flow.facts.map(fact=>`<span>${fact.icon?icon(fact.icon):''}<span>${pick(fact.text)}</span></span>`).join('')}</div>`:'';
@@ -127,6 +127,7 @@ function architecture(project,compact=false){
 const projectFlows={
  'digital-e-shop':{
   source:'https://github.com/memories-quy-2002/digital-e-shop/blob/main/docs/ARCHITECTURE.md',
+  sourceLabel:['Architecture document ↗','Tài liệu kiến trúc ↗'],
   kicker:['Source-backed architecture','Kiến trúc đối chiếu mã nguồn'],status:['Implemented structure','Cấu trúc theo mã nguồn'],
   description:['A separate React client calls a modular NestJS API; MySQL remains the primary runtime store.','Giao diện React độc lập gọi API NestJS dạng mô-đun; MySQL là nơi lưu trữ chính khi ứng dụng chạy.'],
   aria:['Digital E system flow','Sơ đồ luồng hệ thống Digital E'],
@@ -144,6 +145,7 @@ const projectFlows={
  },
  'food-recipes':{
   source:'https://github.com/memories-quy-2002/Food-recipes/blob/master/README.md',
+  sourceLabel:['Project README ↗','README dự án ↗'],
   kicker:['Source-backed architecture','Kiến trúc đối chiếu source'],status:['Implemented structure','Cấu trúc theo mã nguồn'],
   description:['The React app uses the versioned NestJS REST API for recipes, planning, pantry and household workflows.','Ứng dụng React dùng NestJS REST API có version cho công thức, kế hoạch bữa ăn, kho bếp và hộ gia đình.'],
   aria:['Food Recipes system flow','Sơ đồ luồng hệ thống Food Recipes'],
@@ -253,7 +255,7 @@ function projectContributions(project) {
  const headings={
   'digital-e-shop':[['Product experience','API & data','Payments & access','Quality & delivery'],['Trải nghiệm sản phẩm','API & dữ liệu','Thanh toán & phân quyền','Chất lượng & triển khai']],
   'food-recipes':[['Kitchen workflows','API & authentication','Frontend & deployment'],['Quy trình bếp','API & xác thực','Frontend & triển khai']],
-  ecoffee:[['Identity & sessions','Delivery contracts','Event reliability'],['Danh tính & phiên','Giao tiếp delivery','Độ tin cậy sự kiện']]
+  ecoffee:[['Modules I contributed to','API & data modeling','Service communication'],['Module phụ trách','API & mô hình dữ liệu','Giao tiếp giữa dịch vụ']]
  };
  return `<section class="case-contribution"><div class="contribution-intro">${label(t('personalContributions'))}<h2>${pick(['What I worked on','Phần việc tôi phụ trách'])}</h2><p class="contribution-role">${pick(detail.role)}</p></div><ol class="contribution-grid">${pick(detail.points).map((point,index)=>`<li><span class="contribution-number">${String(index+1).padStart(2,'0')}</span><div><h3>${escapeText(pick(headings[project.id])[index])}</h3><p>${escapeText(point)}</p></div></li>`).join('')}</ol></section>`;
 }
@@ -265,9 +267,20 @@ function caseEvidencePanel(project) {
 function caseValidationPanel(project) {
  const evidence=caseEvidence[project.id];if(!evidence?.verification)return '';
  const source=projectFlows[project.id]?.source;
- const sourceLink=source?`<div class="actions">${button(source,t('source'),false,external)}</div>`:'';
+ const sourceLabel=projectFlows[project.id]?.sourceLabel||['Source documentation','Tài liệu nguồn'];
+ const sourceLink=source?`<div class="actions">${button(source,pick(sourceLabel),false,external)}</div>`:'';
+ const evidenceLinks=({
+  'digital-e-shop':[
+   {url:'https://github.com/memories-quy-2002/digital-e-shop/blob/main/docs/DEMO.md',label:['Guided demo','Hướng dẫn demo']},
+   {url:'https://github.com/memories-quy-2002/digital-e-shop/actions/workflows/ci.yml',label:['CI workflow','Quy trình CI']}
+  ],
+  'food-recipes':[
+   {url:'https://github.com/memories-quy-2002/Food-recipes/actions/workflows/quality-gates.yml',label:['Quality-gates workflow','Quy trình quality gates']}
+  ]
+ })[project.id]||[];
+ const evidenceActions=evidenceLinks.length?`<div class="actions case-validation-links">${evidenceLinks.map(item=>button(item.url,pick(item.label),false,external)).join('')}</div>`:'';
  const points=pick(evidence.verification).map(point=>`<div>${escapeText(point)}</div>`).join('');
- return `<section id="verification" class="case-section case-validation reveal">${label('06')}<h2>${t('verification')}</h2><div class="feature-grid">${points}</div>${sourceLink}</section>`;
+ return `<section id="verification" class="case-section case-validation reveal">${label('06')}<h2>${t('verification')}</h2><div class="feature-grid">${points}</div>${sourceLink}${evidenceActions}</section>`;
 }
 function technicalDecisionCards(project) {
  return (engineeringDecisions[project.id]||[]).map((decision,index)=>`<article class="engineering-decision"><header><span>${String(index+1).padStart(2,'0')}</span><h3>${pick(decision.title)}</h3></header><div class="decision-body"><section><h4>${t('decisionRationale')}</h4><p>${pick(decision.why)}</p></section><section><h4>${t('tradeoff')}</h4><p>${pick(decision.trade)}</p></section></div></article>`).join('');
@@ -286,7 +299,7 @@ function nextProject(project) {
 }
 function nowSection() {
  const items=['nowWork','nowStudy','nowFocus'].map(key=>`<article class="home-now-item reveal"><span>${t(`${key}Label`)}</span><h3>${t(`${key}Title`)}</h3><p>${t(`${key}Copy`)}</p></article>`).join('');
- return `<section class="section home-now" aria-labelledby="now-title"><div class="home-now-intro reveal">${label(t('nowLabel'))}<h2 id="now-title">${t('nowTitle')}</h2><p>${t('nowIntro')}</p><span class="home-now-updated">${t('nowUpdated')}</span></div><div class="home-now-items">${items}</div></section>`;
+ return `<section class="section home-now" aria-labelledby="now-title"><div class="home-now-intro reveal">${label(t('nowLabel'))}<h2 id="now-title">${t('nowTitle')}</h2><p>${t('nowIntro')}</p></div><div class="home-now-items">${items}</div></section>`;
 }
 function homePage() {
  return `<div class="container home-page"><section class="hero home-hero-scene" aria-labelledby="home-title"><div class="hero-copy"><div class="hero-availability"><span aria-hidden="true"></span>${pick(["Open to opportunities","Sẵn sàng hợp tác"])}</div><h1 id="home-title">${titleMarkup(pick(["Hello, I’m<br><em>Nguyễn Mạnh Phú Quý</em>","Xin chào, tôi là<br><em>Nguyễn Mạnh Phú Quý</em>"]))}</h1><p class="hero-subtitle">${pick(["Software Engineer · Full-stack products","Kỹ sư phần mềm · Sản phẩm full-stack"])}</p><div class="actions">${button("/projects/", pick(["View projects","Xem dự án"]), true)}${resumeActions(true).replace(pick(["View CV","Xem CV"]),pick(["Download CV","Tải CV"])).replace('target="_blank" rel="noopener noreferrer"','download="'+escapeText(profileDetails.resume.filename)+'"')}</div></div>${atlasHero()}</section><div class="discipline-strip reveal"><span>${icon('monitor')}<b>${pick(['Frontend','Giao diện'])}</b></span><span>${icon('server')}<b>${pick(['Backend','Máy chủ'])}</b></span><span>${icon('layers')}<b>${pick(['Full-stack','Toàn diện'])}</b></span><span class="strip-note">${pick(['One connected perspective.','Một góc nhìn xuyên suốt.'])}</span></div>${nowSection()}<section class="section"><div class="section-heading reveal"><div>${label(t('selected'))}<h2>${t('selectedTitle')}</h2></div>${button('/projects/', t('allProjects'))}</div><div class="home-project-list">${projectData.map(homeProjectPreview).join('')}</div></section>${atlasExplorer()}<section class="section home-profile"><div class="reveal">${label(t('profileLabel'))}<h2>${t('profileTitle')}</h2><p class="muted">${t('profileCopy')}</p></div><div class="profile-links"><a href="${localizePath('/experience/')}" class="profile-link reveal"><span class="profile-symbol">${icon('briefcase-business')}</span><div><span class="eyebrow">${t('experience')}</span><h3>FPT Software · CT Group · TMA Solutions</h3><p>${t('careerLink')}</p></div></a><a href="${localizePath('/education/')}" class="profile-link reveal"><span class="profile-symbol hcmut-logo"><img src="/assets/logos/hcmut.webp" alt="" width="48" height="48" loading="lazy" decoding="async"></span><div><span class="eyebrow">${t('education')}</span><h3>${t('school')}</h3><p>${t('ongoing')} · ${t('masters')}</p></div></a></div></section>${contactBanner()}</div>`;

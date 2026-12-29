@@ -10,12 +10,65 @@ const built = spawnSync(process.execPath, ['scripts/build-pages.cjs'], { cwd: ro
 if (built.status !== 0) throw new Error(built.stderr || built.stdout);
 const page = route => fs.readFileSync(path.join(root, 'dist', route, 'index.html'), 'utf8');
 
+test('architecture source-link labels match the document they open in both locales', () => {
+  const digitalEn = page('case-studies/digital-e-shop');
+  const digitalVi = page('vi/case-studies/digital-e-shop');
+  const foodEn = page('case-studies/food-recipes');
+  const foodVi = page('vi/case-studies/food-recipes');
+
+  assert.match(digitalEn, /digital-e-shop\/blob\/main\/docs\/ARCHITECTURE\.md[^"]*"[^>]*>Architecture document ↗/);
+  assert.match(digitalEn, /Architecture document ↗/);
+  assert.match(digitalVi, /Tài liệu kiến trúc ↗/);
+  assert.match(foodEn, /Food-recipes\/blob\/master\/README\.md[^"]*"[^>]*>Project README ↗/);
+  assert.match(foodVi, /README dự án ↗/);
+  for (const html of [digitalEn, digitalVi, foodEn, foodVi]) {
+    assert.doesNotMatch(html, /Source repository ↗|Kho mã nguồn ↗/);
+  }
+});
+
+test('Digital-E and Food Recipes case studies link to repository evidence and state project context', () => {
+  const digital = page('case-studies/digital-e-shop');
+  const food = page('case-studies/food-recipes');
+  assert.match(digital, /Graduation project · Independently maintained/);
+  assert.match(digital, /docs\/DEMO\.md/);
+  assert.match(digital, /actions\/workflows\/ci\.yml/);
+  assert.match(food, /Internship-origin project · Independently maintained/);
+  assert.match(food, /actions\/workflows\/quality-gates\.yml/);
+  assert.match(digital, /Source-backed architecture|Kiến trúc đối chiếu mã nguồn/);
+  assert.match(food, /Source-backed architecture|Kiến trúc đối chiếu source/);
+});
+
 test('case studies open with role, scope, problem and outcome evidence', () => {
   for (const route of ['case-studies/digital-e-shop', 'case-studies/food-recipes', 'case-studies/ecoffee']) {
     const html = page(route);
     assert.match(html, /My role|Vai trò của tôi/);
     assert.match(html, /Scope|Phạm vi/);
     assert.match(html, /Outcome|Kết quả/);
+  }
+});
+
+
+test('eCoffee contribution labels and verification evidence stay localized', () => {
+  const en = page('case-studies/ecoffee');
+  const vi = page('vi/case-studies/ecoffee');
+  assert.match(en, /Modules I contributed to/);
+  assert.match(en, /API &amp; data modeling/);
+  assert.match(en, /Service communication/);
+  assert.match(en, /this page distinguishes individual contribution from the full system/);
+  assert.doesNotMatch(en, /Module phụ trách|API &amp; mô hình dữ liệu|Giao tiếp giữa dịch vụ|CV mô tả đây là dự án mô phỏng/);
+  assert.match(vi, /Module phụ trách/);
+  assert.match(vi, /API &amp; mô hình dữ liệu/);
+  assert.match(vi, /Giao tiếp giữa dịch vụ/);
+  assert.match(vi, /CV mô tả đây là dự án mô phỏng/);
+  assert.doesNotMatch(vi, /Modules I contributed to|API &amp; data modeling|Service communication|The CV describes this as a training mock project/);
+});
+
+test('home current-work copy has no stale update date and keeps the team scope concise', () => {
+  for (const route of ['', 'vi']) {
+    const html = page(route || '/');
+    assert.doesNotMatch(html, /Updated October 2026|Cập nhật tháng 10\/2026/);
+    assert.match(html, /four of 13 functional modules|bốn trong 13 module chức năng/);
+    assert.doesNotMatch(html, /PostgreSQL\/Prisma modeling, gRPC, and Kafka/);
   }
 });
 
