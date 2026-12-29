@@ -266,8 +266,18 @@ function caseValidationPanel(project) {
  const evidence=caseEvidence[project.id];if(!evidence?.verification)return '';
  const source=projectFlows[project.id]?.source;
  const sourceLink=source?`<div class="actions">${button(source,t('source'),false,external)}</div>`:'';
+ const evidenceLinks=({
+  'digital-e-shop':[
+   {url:'https://github.com/memories-quy-2002/digital-e-shop/blob/main/docs/DEMO.md',label:['Guided demo','Hướng dẫn demo']},
+   {url:'https://github.com/memories-quy-2002/digital-e-shop/actions/workflows/ci.yml',label:['CI workflow','Quy trình CI']}
+  ],
+  'food-recipes':[
+   {url:'https://github.com/memories-quy-2002/Food-recipes/actions/workflows/quality-gates.yml',label:['Quality-gates workflow','Quy trình quality gates']}
+  ]
+ })[project.id]||[];
+ const evidenceActions=evidenceLinks.length?`<div class="actions case-validation-links">${evidenceLinks.map(item=>button(item.url,pick(item.label),false,external)).join('')}</div>`:'';
  const points=pick(evidence.verification).map(point=>`<div>${escapeText(point)}</div>`).join('');
- return `<section id="verification" class="case-section case-validation reveal">${label('06')}<h2>${t('verification')}</h2><div class="feature-grid">${points}</div>${sourceLink}</section>`;
+ return `<section id="verification" class="case-section case-validation reveal">${label('06')}<h2>${t('verification')}</h2><div class="feature-grid">${points}</div>${sourceLink}${evidenceActions}</section>`;
 }
 function technicalDecisionCards(project) {
  return (engineeringDecisions[project.id]||[]).map((decision,index)=>`<article class="engineering-decision"><header><span>${String(index+1).padStart(2,'0')}</span><h3>${pick(decision.title)}</h3></header><div class="decision-body"><section><h4>${t('decisionRationale')}</h4><p>${pick(decision.why)}</p></section><section><h4>${t('tradeoff')}</h4><p>${pick(decision.trade)}</p></section></div></article>`).join('');

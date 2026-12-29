@@ -10,6 +10,18 @@ const built = spawnSync(process.execPath, ['scripts/build-pages.cjs'], { cwd: ro
 if (built.status !== 0) throw new Error(built.stderr || built.stdout);
 const page = route => fs.readFileSync(path.join(root, 'dist', route, 'index.html'), 'utf8');
 
+test('Digital-E and Food Recipes case studies link to repository evidence and state project context', () => {
+  const digital = page('case-studies/digital-e-shop');
+  const food = page('case-studies/food-recipes');
+  assert.match(digital, /Graduation project · Independently maintained/);
+  assert.match(digital, /docs\/DEMO\.md/);
+  assert.match(digital, /actions\/workflows\/ci\.yml/);
+  assert.match(food, /Internship-origin project · Independently maintained/);
+  assert.match(food, /actions\/workflows\/quality-gates\.yml/);
+  assert.match(digital, /Source-backed architecture|Kiến trúc đối chiếu mã nguồn/);
+  assert.match(food, /Source-backed architecture|Kiến trúc đối chiếu source/);
+});
+
 test('case studies open with role, scope, problem and outcome evidence', () => {
   for (const route of ['case-studies/digital-e-shop', 'case-studies/food-recipes', 'case-studies/ecoffee']) {
     const html = page(route);
