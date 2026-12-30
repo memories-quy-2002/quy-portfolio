@@ -513,6 +513,7 @@ html[data-theme="light"] .gallery-thumbnails img{background:#edf2f5}
 html[data-theme="light"] .gallery-main,
 html[data-theme="light"] .gallery-thumbnails button,
 html[data-theme="light"] .lightbox-top button,
+.gallery-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-theme="light"] .lightbox-controls button{background:#fff;border-color:var(--line);color:var(--ink)}
 html[data-theme="light"] .gallery-zoom{background:#fff;color:var(--ink);border-color:#cbd8e1}
 html[data-theme="light"] .gallery-dialog{background:#f3f7fa;color:var(--ink);border-color:#bccbd7}

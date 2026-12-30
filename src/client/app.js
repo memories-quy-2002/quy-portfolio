@@ -13,6 +13,11 @@ let chapterObserver;
 let activeDialog;
 let navigationToken = 0;
 let renderedRouteKey;
+const scrollSession = Date.now().toString(36) + Math.random().toString(36).slice(2);
+let nextScrollEntry = 0;
+const newScrollEntry = () => `${scrollSession}:${++nextScrollEntry}`;
+let activeScrollEntry;
+const scrollPositions = new Map();
 const routeKey = url => routePath(url.pathname) + (url.search || '');
 const external = 'target="_blank" rel="noopener noreferrer"';
 const pick = value => value[language === 'vi' ? 1 : 0];
@@ -210,8 +215,23 @@ function setupGallery(root) {
  gallery.querySelectorAll('[data-shot]').forEach(b=>b.addEventListener('click',()=>select(Number(b.dataset.shot))));
  gallery.querySelector('[data-enlarge]').addEventListener('click',()=>{
   const dialog=document.createElement('dialog');activeDialog=dialog;dialog.className='gallery-dialog';dialog.setAttribute('aria-label',t('gallery'));
-  dialog.innerHTML=`<div class="lightbox-top"><span>${project.name}</span><button data-close aria-label="${t('closeImage')}">${icon('x')}</button></div><img alt=""><p></p><div class="lightbox-controls"><button data-prev>${t('previousImage')}</button><span aria-live="polite"></span><button data-next>${t('nextImage')}</button></div>`;
-  const show=()=>{const shot=project.gallery[selected];const img=dialog.querySelector('img');img.srcset=responsiveImageSrcset(shot.image,shot.width);img.sizes='(max-width: 720px) 100vw, 92vw';img.src=shot.image;img.alt=pick(shot.title);dialog.querySelector('p').textContent=pick(shot.caption);dialog.querySelector('[aria-live]').textContent=`${selected+1} / ${project.gallery.length}`;};
+  dialog.innerHTML=`<div class="lightbox-top"><span>${project.name}</span><button data-close aria-label="${t('closeImage')}">${icon('x')}</button></div><img alt=""><p></p><div class="lightbox-controls"><button data-prev>${t('previousImage')}</button><span data-image-position aria-hidden="true"></span><button data-next>${t('nextImage')}</button></div><span class="gallery-announcement" role="status"></span>`;
+  const show=()=>{
+   const shot=project.gallery[selected];
+   const img=dialog.querySelector('img');
+   const position=selected+1;
+   const total=project.gallery.length;
+   img.srcset=responsiveImageSrcset(shot.image,shot.width);
+   img.sizes='(max-width: 720px) 100vw, 92vw';
+   img.src=shot.image;
+   img.alt=pick(shot.title);
+   dialog.querySelector('p').textContent=pick(shot.caption);
+   dialog.querySelector('[data-image-position]').textContent=`${position} / ${total}`;
+   dialog.querySelector('[role="status"]').textContent=pick([
+    `Image ${position} of ${total}: ${img.alt}`,
+    `Ảnh ${position} trên ${total}: ${img.alt}`
+   ]);
+  };
   const move=delta=>{select(selected+delta);show();};
   dialog.querySelector('[data-close]').addEventListener('click',()=>dialog.close());dialog.querySelector('[data-prev]').addEventListener('click',()=>move(-1));dialog.querySelector('[data-next]').addEventListener('click',()=>move(1));
   dialog.addEventListener('keydown',event=>{if(event.key==='ArrowRight'){event.preventDefault();move(1);}if(event.key==='ArrowLeft'){event.preventDefault();move(-1);}});
@@ -402,31 +422,72 @@ function watchChapters() {
  main.querySelectorAll('.case-content .case-section').forEach(section=>chapterObserver.observe(section));
 }
 function updateProgress(){const max=document.documentElement.scrollHeight-window.innerHeight;const progress=header.querySelector('.scroll-progress');if(progress)progress.style.transform=`scaleX(${max>0?Math.min(1,Math.max(0,window.scrollY/max)):0})`;backToTopControl?.classList.toggle('is-visible',window.scrollY>360);}
-function positionPage(url,scrollY){
- if(url.hash){const target=document.getElementById(decodeURIComponent(url.hash.slice(1)));if(target){target.scrollIntoView({behavior:'instant',block:'start'});return;}}
- window.scrollTo({top:scrollY,left:0,behavior:'instant'});
+function fragmentTarget(url) {
+ const fragment=url.hash.slice(1);
+ if(!fragment)return null;
+ try{return document.getElementById(decodeURIComponent(fragment));}
+ catch{return null;}
 }
-async function navigate(url,{pop=false,scrollY=0,origin=null}={}) {
- // Fragment history stays within the mounted page: no curtain, rerender or gallery reset.
- if(routeKey(url)===renderedRouteKey){positionPage(url,scrollY);return;}
+function positionPage(url,scrollY){
+ const target=scrollY===undefined?fragmentTarget(url):null;
+ if(target)target.scrollIntoView({behavior:'instant',block:'start'});
+ else window.scrollTo({top:scrollY??0,left:0,behavior:'instant'});
+}
+function rememberScroll() {
+ if(activeScrollEntry!==undefined)scrollPositions.set(activeScrollEntry,window.scrollY);
+}
+function pushScrollEntry(url) {
+ rememberScroll();
+ const entry=newScrollEntry();
+ history.pushState({portfolioScrollEntry:entry},'',url.href);
+ activeScrollEntry=entry;
+}
+async function navigate(url,{pop=false,entry,scrollY,origin=null}={}) {
  const token=++navigationToken;
- let updated=false;
  window.PortfolioMotion?.cancel();
+ // Fragment history stays within the mounted page: no curtain, rerender or gallery reset.
+ if(routeKey(url)===renderedRouteKey){
+  main.classList.remove('page-leaving');
+  if(pop)activeScrollEntry=entry;
+  else if(url.href!==location.href)pushScrollEntry(url);
+  positionPage(url,scrollY);
+  if(origin){
+   const target=fragmentTarget(url);
+   if(target){
+    if(target.tabIndex<0&&!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
+    target.focus({preventScroll:true});
+   }
+  }
+  rememberScroll();
+  return;
+ }
+ let updated=false;
  const update=()=>{
   if(token!==navigationToken||updated)return;
   updated=true;
-  if(!pop){history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);history.pushState({scrollY:0},'',url.href);}
-  window.scrollTo({top:0,left:0,behavior:'instant'});renderPage();main.focus({preventScroll:true});positionPage(url,scrollY);
+  if(pop)activeScrollEntry=entry;
+  else pushScrollEntry(url);
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+  renderPage();
+  main.focus({preventScroll:true});
+  positionPage(url,scrollY);
+  rememberScroll();
  };
+ // History traversal restores content and position immediately, including during an older transition.
+ if(pop||motion.matches){
+  update();
+  main.classList.remove('page-leaving');
+  return;
+ }
  const route=resolvedRoute(url.pathname);
  const name=route.project?route.project.name:route.key==='404'?'404':t(route.key);
- if(!motion.matches&&window.PortfolioMotion){
+ if(window.PortfolioMotion){
   try{if(route.project&&origin?.dataset.project===route.project.id)await window.PortfolioMotion.projectTransition(update,origin,()=>token===navigationToken);else await window.PortfolioMotion.transition(update,name,()=>token===navigationToken);}catch{if(token===navigationToken){update();window.PortfolioMotion.cancel();}}
- }else if(!motion.matches){
+ }else{
   main.classList.add('page-leaving');await new Promise(resolve=>setTimeout(resolve,140));
   if(token!==navigationToken)return;
   update();main.classList.remove('page-leaving');main.classList.remove('page-enter');void main.offsetWidth;main.classList.add('page-enter');
- }else update();
+ }
  if(token===navigationToken)main.classList.remove('page-leaving');
 }
 document.addEventListener('click',event=>{
@@ -437,18 +498,36 @@ document.addEventListener('click',event=>{
  if(routePath(url.pathname)===routePath(location.pathname)&&url.search===location.search){
   if(header.querySelector('.menu-toggle')?.getAttribute('aria-expanded')==='true')toggleMenu();
   if(!url.hash){event.preventDefault();window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});}
+  else if(fragmentTarget(url)){event.preventDefault();navigate(url,{origin:anchor});}
   return;
  }
  if(!routeMap[contentPath(url.pathname)]&&!projectData.some(project=>`/case-studies/${project.id}/`===contentPath(url.pathname)))return;
  event.preventDefault();navigate(url,{origin:anchor});
 });
-window.addEventListener('popstate',event=>navigate(new URL(location.href),{pop:true,scrollY:event.state?.scrollY||0}));
-window.addEventListener('scroll',updateProgress,{passive:true});
+window.addEventListener('popstate',event=>{
+ // Capture the departing position even when the scroll event has not fired yet.
+ if(event.state?.portfolioScrollEntry!==undefined)rememberScroll();
+ const entry=event.state?.portfolioScrollEntry??newScrollEntry();
+ if(event.state?.portfolioScrollEntry===undefined)history.replaceState({...event.state,portfolioScrollEntry:entry},'');
+ activeScrollEntry=undefined;
+ navigate(new URL(location.href),{pop:true,entry,scrollY:scrollPositions.get(entry)});
+});
+window.addEventListener('scroll',()=>{
+ rememberScroll();
+ updateProgress();
+},{passive:true});
 window.addEventListener('resize',updateProgress,{passive:true});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&header.querySelector('.menu-toggle')?.getAttribute('aria-expanded')==='true'){toggleMenu();header.querySelector('.menu-toggle').focus();}});
 motion.addEventListener?.('change',()=>{if(motion.matches){revealObserver?.disconnect();main.querySelectorAll('.reveal-pending').forEach(element=>element.classList.add('is-visible'));}});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-backToTopControl?.addEventListener('click',()=>window.scrollTo({top:0,left:0,behavior:motion.matches?'instant':'smooth'}));
+if(typeof history.replaceState==='function'){
+ activeScrollEntry=newScrollEntry();
+ history.replaceState({...history.state,portfolioScrollEntry:activeScrollEntry},'');
+}
+backToTopControl?.addEventListener('click',()=>{
+ main.focus({preventScroll:true});
+ window.scrollTo({top:0,left:0,behavior:motion.matches?'instant':'smooth'});
+});
 renderPage();
-if(location.hash)requestAnimationFrame(()=>positionPage(new URL(location.href),0));
+if(location.hash)requestAnimationFrame(()=>positionPage(new URL(location.href)));
 
